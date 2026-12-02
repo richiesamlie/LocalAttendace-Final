@@ -324,10 +324,10 @@ For standard Windows desktop environments, the application includes a native, li
 
 ### Release Packaging Pipeline
 
-The release pipeline ([`scripts/build-release.ps1`](../scripts/build-release.ps1)) generates the v2.0.2 release artifacts:
+The release pipeline ([`scripts/build-release.ps1`](../scripts/build-release.ps1)) generates the v2.0.3 release artifacts:
 1. **`TeacherAssistant-Setup.exe`**: Built via NSIS (`installer/teacher-assistant.nsi`). Installs per-user to `$LOCALAPPDATA\Programs\Teacher Assistant` (zero admin rights required), registers uninstaller with running process termination hooks, and supports opt-in autostart via `$SMSTARTUP`.
-2. **`TeacherAssistant-v2.0.2-Windows-Portable.zip`**: Self-contained portable distribution bundling portable Node.js (Node 22 LTS), production SQLite/bcrypt drivers, bundled frontend/server assets, `version.json`, and `TeacherAssistant.exe`.
-3. **`TeacherAssistant-v2.0.2-AppBundle.zip` & `update-manifest.json`**: Fast incremental payload (when `runtimeHash` matches) and signed manifest for automatic or on-demand desktop self-updates.
+2. **`TeacherAssistant-v2.0.3-Windows-Portable.zip`**: Self-contained portable distribution bundling portable Node.js (Node 22 LTS), production SQLite/bcrypt drivers, bundled frontend/server assets, `version.json`, and `TeacherAssistant.exe`.
+3. **`TeacherAssistant-v2.0.3-AppBundle.zip` & `update-manifest.json`**: Fast incremental payload (when `runtimeHash` matches) and signed manifest for automatic or on-demand desktop self-updates.
 
 ## See Also
 
