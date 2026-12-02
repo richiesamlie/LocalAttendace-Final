@@ -181,12 +181,12 @@ namespace TeacherAssistant
                 if (envUri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) &&
                     envUri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))
                 {
-                    this.manifestUrl = envUri.ToString();
+                    this.manifestUrl = envUri.AbsoluteUri;
                     this.allowLocalTestHttp = true;
                 }
                 else if (IsAllowedGitHubUri(envUri))
                 {
-                    this.manifestUrl = envUri.ToString();
+                    this.manifestUrl = envUri.AbsoluteUri;
                     this.allowLocalTestHttp = false;
                 }
                 else
@@ -494,7 +494,7 @@ namespace TeacherAssistant
                     Uri.TryCreate(manifest.releaseNotesUrl, UriKind.Absolute, out notesUri) &&
                     IsAllowedUrl(notesUri))
                 {
-                    notesUrl = notesUri.ToString();
+                    notesUrl = notesUri.AbsoluteUri;
                 }
 
                 lock (syncLock)
@@ -1302,13 +1302,13 @@ namespace TeacherAssistant
 
         private byte[] FetchBytesWithAllowlist(string url, int timeoutMs, int maxBytes)
         {
-            string currentUrl = url;
+            Uri uri;
+            Uri.TryCreate(url, UriKind.Absolute, out uri);
             for (int hop = 0; hop <= 5; hop++)
             {
-                Uri uri;
-                if (!Uri.TryCreate(currentUrl, UriKind.Absolute, out uri) || !IsAllowedUrl(uri))
+                if (uri == null || !IsAllowedUrl(uri))
                 {
-                    throw new InvalidOperationException("Blocked disallowed update URL: " + currentUrl);
+                    throw new InvalidOperationException("Blocked disallowed update URL: " + (uri != null ? uri.AbsoluteUri : url));
                 }
 
                 var req = (HttpWebRequest)WebRequest.Create(uri);
@@ -1327,7 +1327,12 @@ namespace TeacherAssistant
                         {
                             throw new InvalidOperationException("Redirect response missing Location header.");
                         }
-                        currentUrl = new Uri(uri, loc).ToString();
+                        Uri nextUri;
+                        if (!Uri.TryCreate(uri, loc, out nextUri))
+                        {
+                            throw new InvalidOperationException("Invalid redirect URL while fetching update metadata.");
+                        }
+                        uri = nextUri;
                         continue;
                     }
 
@@ -1361,13 +1366,13 @@ namespace TeacherAssistant
 
         private void DownloadFileWithAllowlist(string url, string destPath, int timeoutMs, Action<int> onProgress)
         {
-            string currentUrl = url;
+            Uri uri;
+            Uri.TryCreate(url, UriKind.Absolute, out uri);
             for (int hop = 0; hop <= 5; hop++)
             {
-                Uri uri;
-                if (!Uri.TryCreate(currentUrl, UriKind.Absolute, out uri) || !IsAllowedUrl(uri))
+                if (uri == null || !IsAllowedUrl(uri))
                 {
-                    throw new InvalidOperationException("Blocked disallowed download URL: " + currentUrl);
+                    throw new InvalidOperationException("Blocked disallowed download URL: " + (uri != null ? uri.AbsoluteUri : url));
                 }
 
                 var req = (HttpWebRequest)WebRequest.Create(uri);
@@ -1386,7 +1391,12 @@ namespace TeacherAssistant
                         {
                             throw new InvalidOperationException("Redirect response missing Location header.");
                         }
-                        currentUrl = new Uri(uri, loc).ToString();
+                        Uri nextUri;
+                        if (!Uri.TryCreate(uri, loc, out nextUri))
+                        {
+                            throw new InvalidOperationException("Invalid redirect URL while downloading update package.");
+                        }
+                        uri = nextUri;
                         continue;
                     }
 

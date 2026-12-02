@@ -123,4 +123,15 @@ describe('Updater core helpers', () => {
     const tamperedPayload = Buffer.from(JSON.stringify({ version: '1.2.1', schemaVersion: 1 }), 'utf8');
     expect(verifyBufferRsaSha256(tamperedPayload, signature, roundtripPem)).toBe(false);
   });
+
+  it('preserves percent-encoded redirect URLs in tray/UpdateManager.cs without calling Uri.ToString()', () => {
+    const updaterCsPath = path.resolve(process.cwd(), 'tray', 'UpdateManager.cs');
+    const src = fs.readFileSync(updaterCsPath, 'utf8');
+
+    expect(src).not.toMatch(/new\s+Uri\s*\([^)]*\)\s*\.ToString\s*\(/);
+    expect(src).not.toMatch(/\b(envUri|notesUri|nextUri|uri)\s*\.ToString\s*\(/);
+    expect(src).toContain('Uri.TryCreate(uri, loc, out nextUri)');
+    expect(src).toContain('envUri.AbsoluteUri');
+    expect(src).toContain('notesUri.AbsoluteUri');
+  });
 });
