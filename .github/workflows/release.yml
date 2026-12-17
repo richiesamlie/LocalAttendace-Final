@@ -28,7 +28,10 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund --loglevel=error
+        run: npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+
+      - name: Verify native prebuilds
+        run: node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.close(); require('bcrypt');"
 
       - name: Install NSIS compiler
         shell: pwsh
