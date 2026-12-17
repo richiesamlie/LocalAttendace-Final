@@ -1,6 +1,6 @@
 import express from 'express';
 import { recordService, classService, studentService, teacherService, DEFAULT_SCHOOL_ID } from '../../services';
-import { requireAuth, requireClassAccess, resolveCallerSchoolId, withWriteQueue, postLimiter, readLimiter } from './middleware';
+import { requireAuth, requireClassAccess, resolveCallerSchoolId, withWriteQueue, postLimiter, readLimiter, getRouteParam } from './middleware';
 import { io } from '../../server';
 import { validate, attendanceRecordsPayloadSchema } from '../../src/lib/validation';
 
@@ -23,7 +23,7 @@ export const recordRouter = express.Router();
 
 recordRouter.get('/classes/:classId/records', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const { from, to } = req.query as { from?: string; to?: string };
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     const startDate = from && dateRegex.test(from) ? from : undefined;

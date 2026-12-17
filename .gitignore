@@ -26,3 +26,4 @@ release/
 node-portable/
 tray/*.exe
 .secrets/
+.vitest/

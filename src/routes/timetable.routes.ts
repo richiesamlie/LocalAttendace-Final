@@ -1,6 +1,6 @@
 import express from 'express';
 import { timetableService } from '../../services';
-import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter } from './middleware';
+import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter, getRouteParam } from './middleware';
 import { validate, timetableSlotSchema, timetableSlotUpdateSchema } from '../../src/lib/validation';
 import { io } from '../../server';
 import type { TimetableSlot } from '../../src/types/db';
@@ -18,7 +18,7 @@ export const timetableRouter = express.Router();
 
 timetableRouter.get('/classes/:classId/timetable', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const slots = await timetableService.getByClass(classId) as TimetableRow[];
     const mapped = slots.map((s) => ({
       id: s.id,
@@ -35,7 +35,7 @@ timetableRouter.get('/classes/:classId/timetable', readLimiter, requireClassAcce
 });
 
 timetableRouter.post('/classes/:classId/timetable', postLimiter, requireClassAccess('classId'), validate(timetableSlotSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
   const { id, dayOfWeek, startTime, endTime, subject, lesson } = req.body;
 
   await timetableService.insert(id, classId, dayOfWeek, startTime, endTime, subject, lesson);
@@ -46,7 +46,7 @@ timetableRouter.post('/classes/:classId/timetable', postLimiter, requireClassAcc
 
 timetableRouter.put('/:id', postLimiter, requireAuth, validate(timetableSlotUpdateSchema), withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const timetableId = req.params.id;
+  const timetableId = getRouteParam(req, 'id');
   const { dayOfWeek, startTime, endTime, subject, lesson } = req.body;
 
   const slot = await timetableService.getById(timetableId, teacherId);
@@ -62,7 +62,7 @@ timetableRouter.put('/:id', postLimiter, requireAuth, validate(timetableSlotUpda
 
 timetableRouter.delete('/:id', postLimiter, requireAuth, withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const timetableId = req.params.id;
+  const timetableId = getRouteParam(req, 'id');
 
   const slot = await timetableService.getById(timetableId, teacherId);
   if (!slot) {

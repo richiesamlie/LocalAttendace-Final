@@ -54,7 +54,7 @@ export default defineConfig(({mode}) => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
@@ -65,12 +65,12 @@ export default defineConfig(({mode}) => {
         ignored: ['**/database.json', 'database.json'],
       },
     },
-    esbuild: {
-      pure: mode === 'production' ? ['console.log', 'console.debug', 'console.info'] : [],
-    },
     build: {
       chunkSizeWarningLimit: 1000,
-      rollupOptions: {
+      rolldownOptions: {
+        treeshake: {
+          manualPureFunctions: mode === 'production' ? ['console.log', 'console.debug', 'console.info'] : [],
+        },
         output: {
           manualChunks(id) {
             const normalizedId = id.replaceAll('\\', '/');

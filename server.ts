@@ -258,7 +258,7 @@ async function startServer() {
     } catch (viteErr) {
       console.warn('[vite] Dev middleware unavailable, serving static dist:', (viteErr as Error).message);
       app.use(express.static('dist'));
-      app.get('*', (_req, res) => {
+      app.get('/{*splat}', (_req, res) => {
         res.sendFile(path.join(process.cwd(), 'dist', 'index.html'));
       });
     }
@@ -266,7 +266,7 @@ async function startServer() {
     // Serve static files in production
     app.use(express.static('dist'));
     // SPA fallback: serve index.html for all non-API routes so client-side routing works
-    app.get('*', (_req, res) => {
+    app.get('/{*splat}', (_req, res) => {
       res.sendFile(path.join(process.cwd(), 'dist', 'index.html'));
     });
   }

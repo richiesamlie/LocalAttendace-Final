@@ -66,7 +66,7 @@ cat <<EOF > "${RELEASE_DIR}/package.json"
   "version": "${VERSION}",
   "private": true,
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.2.0",
     "bcrypt": "^6.0.0"
   }
 }

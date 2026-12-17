@@ -307,7 +307,7 @@ export const requireClassAccess = (paramName: string = 'classId'): RequestHandle
       if (!teacherId) return;
     }
     const teacherId = req.teacherId;
-    const classId = req.params[paramName];
+    const classId = getRouteParam(req, paramName);
 
     if (!classId) {
       return res.status(400).json({ error: 'Class ID is required' });
@@ -339,7 +339,7 @@ export const requireClassOwner = (paramName: string = 'classId'): RequestHandler
       if (!teacherId) return;
     }
     const teacherId = req.teacherId;
-    const classId = req.params[paramName];
+    const classId = getRouteParam(req, paramName);
 
     if (!classId) {
       return res.status(400).json({ error: 'Class ID is required' });
@@ -364,6 +364,11 @@ export const requireClassOwner = (paramName: string = 'classId'): RequestHandler
 
 export const ROLE_HIERARCHY: Record<string, number> = { administrator: 5, owner: 4, teacher: 2, assistant: 1 };
 
+export function getRouteParam(req: express.Request, name: string): string {
+  const value = req.params[name];
+  return Array.isArray(value) ? value.join('/') : (value ?? '');
+}
+
 export const requireRole = (paramName: string = 'classId', minRole: string = 'teacher'): RequestHandler => {
   return async (req, res, next) => {
     if (!req.teacherId) {
@@ -371,7 +376,7 @@ export const requireRole = (paramName: string = 'classId', minRole: string = 'te
       if (!teacherId) return;
     }
     const teacherId = req.teacherId;
-    const classId = req.params[paramName];
+    const classId = getRouteParam(req, paramName);
 
     if (!classId) {
       return res.status(400).json({ error: 'Class ID is required' });

@@ -1,7 +1,7 @@
 import express from 'express';
 import { studentService, isPostgres } from '../../services';
 import db from '../../db';
-import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter } from './middleware';
+import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter, getRouteParam } from './middleware';
 import { validate, studentSchema, studentUpdateSchema, studentSyncPayloadSchema } from '../../src/lib/validation';
 import { io } from '../../server';
 
@@ -29,7 +29,7 @@ export const studentRouter = express.Router();
 
 studentRouter.get('/:classId/students', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const includeArchived = req.query.includeArchived === 'true';
     const students = await studentService.getByClass(classId, includeArchived) as StudentDbRow[];
     const mapped = students.map((s) => ({
@@ -48,7 +48,7 @@ studentRouter.get('/:classId/students', readLimiter, requireClassAccess('classId
 });
 
 studentRouter.post('/:classId/students', postLimiter, requireClassAccess('classId'), validate(studentSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
   const { id, name, rollNumber, parentName, parentPhone, isFlagged } = req.body;
   await studentService.insert(id, classId, name, rollNumber, parentName || null, parentPhone || null, isFlagged ? 1 : 0);
   res.json({ success: true });
@@ -57,7 +57,7 @@ studentRouter.post('/:classId/students', postLimiter, requireClassAccess('classI
 
 studentRouter.put('/:id', postLimiter, requireAuth, validate(studentUpdateSchema), withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const studentId = req.params.id;
+  const studentId = getRouteParam(req, 'id');
 
   const student = await studentService.getById(studentId, teacherId) as { id: string; class_id: string } | null;
   if (!student) {
@@ -81,7 +81,7 @@ studentRouter.put('/:id', postLimiter, requireAuth, validate(studentUpdateSchema
 
 studentRouter.delete('/:id', postLimiter, requireAuth, withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const studentId = req.params.id;
+  const studentId = getRouteParam(req, 'id');
 
   const student = await studentService.getById(studentId, teacherId) as { id: string; class_id: string } | null;
   if (!student) {
@@ -95,7 +95,7 @@ studentRouter.delete('/:id', postLimiter, requireAuth, withWriteQueue(async (req
 }));
 
 studentRouter.post('/:classId/students/sync', postLimiter, requireClassAccess('classId'), validate(studentSyncPayloadSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
   const teacherId = req.teacherId;
 
   const { students } = req.body as { students: StudentSyncItem[] };

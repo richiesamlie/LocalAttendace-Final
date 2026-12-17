@@ -42,7 +42,7 @@ RUN addgroup -g 1001 -S nodejs && \
 WORKDIR /app
 
 # Pin npm to a version with current security patches.
-RUN npm install -g npm@11.14.1 --no-audit --no-fund
+RUN npm install -g npm@11.21.3 --no-audit --no-fund
 
 # Production-only dependencies + native addon build toolchain (cleaned up after rebuild).
 COPY package*.json ./

@@ -1,7 +1,7 @@
 import express from 'express';
 import { eventService, isPostgres } from '../../services';
 import db from '../../db';
-import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter } from './middleware';
+import { requireAuth, requireClassAccess, withWriteQueue, postLimiter, readLimiter, getRouteParam } from './middleware';
 import { validate, eventPayloadSchema, eventUpdateSchema } from '../../src/lib/validation';
 import { io } from '../../server';
 import type { CalendarEvent } from '../../src/types/db';
@@ -18,7 +18,7 @@ export const eventRouter = express.Router();
 
 eventRouter.get('/classes/:classId/events', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const events = await eventService.getByClass(classId);
     res.json(events);
   } catch (_error) {
@@ -27,7 +27,7 @@ eventRouter.get('/classes/:classId/events', readLimiter, requireClassAccess('cla
 });
 
 eventRouter.post('/classes/:classId/events', postLimiter, requireClassAccess('classId'), validate(eventPayloadSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
 
   const events = (Array.isArray(req.body) ? req.body : [req.body]) as EventPayload[];
   if (!isPostgres() && events.length > 1) {
@@ -49,7 +49,7 @@ eventRouter.post('/classes/:classId/events', postLimiter, requireClassAccess('cl
 
 eventRouter.put('/:id', postLimiter, requireAuth, validate(eventUpdateSchema), withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const eventId = req.params.id;
+  const eventId = getRouteParam(req, 'id');
   const { date, title, type, description } = req.body;
 
   const event = await eventService.getById(eventId, teacherId) as CalendarEvent | undefined;
@@ -70,7 +70,7 @@ eventRouter.put('/:id', postLimiter, requireAuth, validate(eventUpdateSchema), w
 
 eventRouter.delete('/:id', postLimiter, requireAuth, withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const eventId = req.params.id;
+  const eventId = getRouteParam(req, 'id');
 
   const event = await eventService.getById(eventId, teacherId);
   if (!event) {

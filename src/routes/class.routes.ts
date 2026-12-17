@@ -1,7 +1,7 @@
 import express from 'express';
 import { randomUUID } from 'crypto';
 import { classService, teacherService, inviteService, studentService, recordService, eventService, timetableService, noteService, seatingService, DEFAULT_SCHOOL_ID } from '../../services';
-import { requireAuth, requireClassAccess, requireClassOwner, requireRole, resolveCallerSchoolId, withWriteQueue, postLimiter, readLimiter } from './middleware';
+import { requireAuth, requireClassAccess, requireClassOwner, requireRole, resolveCallerSchoolId, withWriteQueue, postLimiter, readLimiter, getRouteParam } from './middleware';
 import { validate, classSchema, classUpdateSchema, classTeacherAddSchema, classTeacherRoleUpdateSchema, classInviteCreateSchema } from '../../src/lib/validation';
 import type { ClassWithRole, ClassTeacher } from '../../src/types/db';
 
@@ -61,46 +61,48 @@ classRouter.put('/:id', postLimiter, requireAuth, validate(classUpdateSchema), w
     return res.status(400).json({ error: 'Class name must be 200 characters or less' });
   }
 
+  const classIdParam = getRouteParam(req, 'id');
   const isGlobalAdmin = await teacherService.getIsAdmin(teacherId);
   if (isGlobalAdmin) {
     const callerSchoolId = await resolveCallerSchoolId(req);
-    const existingClass = await classService.getExistingById(req.params.id);
+    const existingClass = await classService.getExistingById(classIdParam);
     if (!existingClass || (existingClass.school_id || DEFAULT_SCHOOL_ID) !== callerSchoolId) {
       return res.status(404).json({ error: 'Class not found or access denied' });
     }
   } else {
-    const access = await classService.isClassTeacher(req.params.id, teacherId) as ClassTeacher | null | undefined;
+    const access = await classService.isClassTeacher(classIdParam, teacherId) as ClassTeacher | null | undefined;
     if (!access || access.role !== 'owner') {
       return res.status(403).json({ error: 'Only the Homeroom Teacher can update the class' });
     }
   }
-  await classService.update(name.trim(), req.params.id, teacherId);
+  await classService.update(name.trim(), classIdParam, teacherId);
   return res.json({ success: true });
 }));
 
 classRouter.delete('/:id', postLimiter, requireAuth, withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
 
+  const classIdParam = getRouteParam(req, 'id');
   const isGlobalAdmin = await teacherService.getIsAdmin(teacherId);
   if (isGlobalAdmin) {
     const callerSchoolId = await resolveCallerSchoolId(req);
-    const existingClass = await classService.getExistingById(req.params.id);
+    const existingClass = await classService.getExistingById(classIdParam);
     if (!existingClass || (existingClass.school_id || DEFAULT_SCHOOL_ID) !== callerSchoolId) {
       return res.status(404).json({ error: 'Class not found or access denied' });
     }
   } else {
-    const access = await classService.isClassTeacher(req.params.id, teacherId) as ClassTeacher | null | undefined;
+    const access = await classService.isClassTeacher(classIdParam, teacherId) as ClassTeacher | null | undefined;
     if (!access || access.role !== 'owner') {
       return res.status(403).json({ error: 'Only the Homeroom Teacher can delete the class' });
     }
   }
-  await classService.delete(req.params.id, teacherId);
+  await classService.delete(classIdParam, teacherId);
   return res.json({ success: true });
 }));
 
 classRouter.get('/:classId/dashboard-payload', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const [students, records, events, timetable, dailyNotes, seatingLayout] = await Promise.all([
       studentService.getByClass(classId, false),
       recordService.getByClass(classId),
@@ -195,7 +197,7 @@ classRouter.get('/:classId/dashboard-payload', readLimiter, requireClassAccess('
 
 classRouter.get('/:classId/teachers', readLimiter, requireClassAccess('classId'), async (req, res) => {
   try {
-    const classId = req.params.classId;
+    const classId = getRouteParam(req, 'classId');
     const teachers = await classService.getTeachers(classId);
     return res.json(teachers);
   } catch (_error) {
@@ -204,7 +206,7 @@ classRouter.get('/:classId/teachers', readLimiter, requireClassAccess('classId')
 });
 
 classRouter.post('/:classId/teachers', postLimiter, requireClassOwner('classId'), validate(classTeacherAddSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
 
   const { teacherId: newTeacherId } = req.body;
   if (!newTeacherId) {
@@ -228,8 +230,8 @@ classRouter.post('/:classId/teachers', postLimiter, requireClassOwner('classId')
 
 classRouter.delete('/:classId/teachers/:teacherId', postLimiter, requireClassOwner('classId'), withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const classId = req.params.classId;
-  const targetTeacherId = req.params.teacherId;
+  const classId = getRouteParam(req, 'classId');
+  const targetTeacherId = getRouteParam(req, 'teacherId');
 
   if (targetTeacherId === teacherId) {
     return res.status(400).json({ error: 'Cannot remove yourself' });
@@ -240,8 +242,8 @@ classRouter.delete('/:classId/teachers/:teacherId', postLimiter, requireClassOwn
 }));
 
 classRouter.put('/:classId/teachers/:teacherId/role', postLimiter, requireClassOwner('classId'), validate(classTeacherRoleUpdateSchema), withWriteQueue(async (req, res) => {
-  const classId = req.params.classId;
-  const targetTeacherId = req.params.teacherId;
+  const classId = getRouteParam(req, 'classId');
+  const targetTeacherId = getRouteParam(req, 'teacherId');
   const { role } = req.body;
 
   const validRoles = ['owner', 'teacher', 'assistant'];
@@ -260,7 +262,7 @@ classRouter.put('/:classId/teachers/:teacherId/role', postLimiter, requireClassO
 
 classRouter.post('/:classId/invites', postLimiter, requireRole('classId', 'teacher'), validate(classInviteCreateSchema), withWriteQueue(async (req, res) => {
   const teacherId = req.teacherId;
-  const classId = req.params.classId;
+  const classId = getRouteParam(req, 'classId');
   const { role, expiresInHours } = req.body;
 
   const validRoles = ['teacher', 'assistant'];
@@ -282,7 +284,7 @@ classRouter.post('/:classId/invites', postLimiter, requireRole('classId', 'teach
 classRouter.get('/:classId/invites', readLimiter, requireRole('classId', 'teacher'), async (req, res) => {
   try {
     await inviteService.deleteExpired();
-    const codes = await inviteService.getByClass(req.params.classId);
+    const codes = await inviteService.getByClass(getRouteParam(req, 'classId'));
     return res.json(codes);
   } catch (_error) {
     return res.status(500).json({ error: 'Failed to fetch invite codes' });
@@ -290,10 +292,12 @@ classRouter.get('/:classId/invites', readLimiter, requireRole('classId', 'teache
 });
 
 classRouter.delete('/:classId/invites/:code', postLimiter, requireRole('classId', 'teacher'), withWriteQueue(async (req, res) => {
-  const invite = await inviteService.getByCode(req.params.code) as { class_id?: string } | undefined | null;
-  if (!invite || invite.class_id !== req.params.classId) {
+  const classId = getRouteParam(req, 'classId');
+  const code = getRouteParam(req, 'code');
+  const invite = await inviteService.getByCode(code) as { class_id?: string } | undefined | null;
+  if (!invite || invite.class_id !== classId) {
     return res.status(404).json({ error: 'Invite code not found' });
   }
-  await inviteService.delete(req.params.code, req.params.classId);
+  await inviteService.delete(code, classId);
   return res.json({ success: true });
 }));
